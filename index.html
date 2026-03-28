@@ -5,12 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CodeFile Processor & PDF Exporter</title>
     <link rel="stylesheet" href="style.css">
-    <!-- jsPDF — lightweight client-side PDF generation -->
+
+    <!-- jsPDF library for client-side PDF generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
-    <!-- ========== HEADER ========== -->
+    <!-- ============================
+         SITE HEADER
+         ============================ -->
     <header class="header">
         <div class="header-content">
             <h1 class="logo">
@@ -25,70 +28,109 @@
         </div>
     </header>
 
-    <!-- ========== MAIN LAYOUT ========== -->
+    <!-- ============================
+         MAIN TWO-COLUMN LAYOUT
+         ============================ -->
     <main class="main-content">
 
-        <!-- LEFT PANEL — controls -->
+        <!-- ========================
+             LEFT PANEL — All Controls
+             ======================== -->
         <aside class="panel panel-left">
 
-            <!-- 1. File Upload Area -->
+            <!-- ─────────────────────────
+                 SECTION 1: File Upload
+                 ───────────────────────── -->
             <section class="card">
                 <h2 class="card-title">📂 Upload Files</h2>
                 <div id="dropZone" class="drop-zone">
-                    <div class="drop-zone-content">
+                    <div class="drop-zone-inner">
                         <span class="drop-icon">📁</span>
-                        <p>Drag &amp; drop <strong>.kt</strong> or <strong>.xml</strong> files here</p>
+                        <p class="drop-text">
+                            Drag &amp; drop any <strong>text or code</strong> files here
+                        </p>
+                        <span class="drop-hint">
+                            Accepts ALL text-based files — source code, configs,
+                            scripts, markup, data files, logs, and any custom extension.
+                            Binary files (images, videos, archives, executables) are
+                            automatically filtered out.
+                        </span>
                         <span class="drop-divider">— or —</span>
-                        <label class="btn btn-primary btn-file">
+                        <label class="btn btn-primary btn-file" for="fileInput">
                             Browse Files
-                            <input type="file" id="fileInput" multiple accept=".kt,.xml" hidden>
                         </label>
+                        <!-- No accept="" attribute so ALL files can be picked;
+                             JavaScript validation handles rejection of binary types -->
+                        <input type="file" id="fileInput" multiple hidden>
                     </div>
                 </div>
             </section>
 
-            <!-- 2. File List -->
+            <!-- ─────────────────────────
+                 SECTION 2: File List
+                 (hidden until files added)
+                 ───────────────────────── -->
             <section class="card" id="fileListSection" style="display:none;">
                 <div class="card-header">
                     <h2 class="card-title">📋 Files (<span id="fileCount">0</span>)</h2>
-                    <button id="clearFiles" class="btn btn-sm btn-danger" title="Remove all files">✕ Clear</button>
+                    <button id="clearFiles" class="btn btn-sm btn-danger" title="Remove all files">
+                        ✕ Clear
+                    </button>
                 </div>
                 <ul id="fileList" class="file-list"></ul>
-                <button id="processBtn" class="btn btn-primary btn-block">⚙️ Process Files</button>
+                <button id="processBtn" class="btn btn-primary btn-block">
+                    ⚙️ Process Files
+                </button>
             </section>
 
-            <!-- 3. Filter / Line Removal -->
+            <!-- ─────────────────────────
+                 SECTION 3: Line Filter
+                 ───────────────────────── -->
             <section class="card">
                 <h2 class="card-title">🔍 Line Filter</h2>
                 <div class="filter-controls">
-                    <input type="text" id="filterInput" class="input"
-                           placeholder='Keyword(s), e.g. "import, TODO"'>
+                    <input
+                        type="text"
+                        id="filterInput"
+                        class="input"
+                        placeholder='Keyword(s), e.g. "import, TODO"'
+                    >
                     <div class="filter-buttons">
                         <button id="filterBtn" class="btn btn-warning">Remove Lines</button>
                         <button id="undoBtn" class="btn btn-secondary" disabled>↩ Undo</button>
                     </div>
                 </div>
                 <div class="keywords-section">
-                    <p class="hint">💡 Comma-separated · case-insensitive · click tag to dismiss</p>
+                    <p class="hint">
+                        💡 Comma-separated keywords · case-insensitive · click tag to dismiss
+                    </p>
                     <div id="activeKeywords" class="keyword-tags"></div>
                 </div>
             </section>
 
-            <!-- 4. PDF Header / Footer Feature -->
+            <!-- ─────────────────────────
+                 SECTION 4: PDF Header/Footer
+                 ───────────────────────── -->
             <section class="card">
                 <h2 class="card-title">🏷️ PDF Header / Footer</h2>
                 <div class="option-rows">
+                    <!-- Enable/disable header -->
                     <div class="option-row">
                         <label class="checkbox-label">
                             <input type="checkbox" id="enableHeader" checked>
                             <span>Enable Header</span>
                         </label>
                     </div>
+
+                    <!-- Header text content -->
                     <div class="option-row">
                         <label for="headerText" class="option-label">Header Text:</label>
                         <input type="text" id="headerText" class="input input-sm"
-                               value="CodeFile Processor Output" placeholder="Enter header text…">
+                               value="CodeFile Processor Output"
+                               placeholder="Enter header text…">
                     </div>
+
+                    <!-- Header alignment -->
                     <div class="option-row">
                         <label for="headerAlign" class="option-label">Header Align:</label>
                         <select id="headerAlign" class="input input-sm">
@@ -97,23 +139,31 @@
                             <option value="right">Right</option>
                         </select>
                     </div>
+
+                    <!-- Header font size -->
                     <div class="option-row">
                         <label for="headerFontSize" class="option-label">Header Size (pt):</label>
                         <input type="number" id="headerFontSize" class="input input-sm"
                                value="9" min="6" max="18">
                     </div>
+
+                    <!-- Date/time in header -->
                     <div class="option-row">
                         <label class="checkbox-label">
                             <input type="checkbox" id="showDateTime" checked>
                             <span>Show Date/Time in Header</span>
                         </label>
                     </div>
+
+                    <!-- Page numbers toggle -->
                     <div class="option-row">
                         <label class="checkbox-label">
                             <input type="checkbox" id="addPageNumbers" checked>
                             <span>Add Page Numbers</span>
                         </label>
                     </div>
+
+                    <!-- Page number position -->
                     <div class="option-row">
                         <label for="pageNumPosition" class="option-label">Page # Position:</label>
                         <select id="pageNumPosition" class="input input-sm">
@@ -125,10 +175,13 @@
                 </div>
             </section>
 
-            <!-- 5. PDF Appearance & Typography -->
+            <!-- ─────────────────────────
+                 SECTION 5: Appearance
+                 ───────────────────────── -->
             <section class="card">
                 <h2 class="card-title">🎨 Appearance</h2>
                 <div class="option-rows">
+                    <!-- Font style -->
                     <div class="option-row">
                         <label for="fontStyle" class="option-label">Font Style:</label>
                         <select id="fontStyle" class="input input-sm">
@@ -137,18 +190,24 @@
                             <option value="helvetica">Helvetica</option>
                         </select>
                     </div>
+
+                    <!-- Background colour -->
                     <div class="option-row">
                         <label for="bgColor" class="option-label">Bg Color:</label>
                         <input type="color" id="bgColor" class="input-color" value="#ffffff">
                     </div>
+
+                    <!-- Text colour -->
                     <div class="option-row">
                         <label for="textColor" class="option-label">Text Color:</label>
                         <input type="color" id="textColor" class="input-color" value="#000000">
                     </div>
                 </div>
 
+                <!-- Typography sub-section -->
                 <h3 class="card-subtitle">Typography</h3>
                 <div class="option-rows">
+                    <!-- Size mode -->
                     <div class="option-row">
                         <label for="sizeMode" class="option-label">Size Mode:</label>
                         <select id="sizeMode" class="input input-sm">
@@ -157,11 +216,15 @@
                             <option value="comfortable">Comfortable</option>
                         </select>
                     </div>
+
+                    <!-- Base font size -->
                     <div class="option-row">
                         <label for="baseFontSize" class="option-label">Base Size (pt):</label>
                         <input type="number" id="baseFontSize" class="input input-sm"
                                value="10" min="6" max="24">
                     </div>
+
+                    <!-- Line height multiplier -->
                     <div class="option-row">
                         <label for="lineHeight" class="option-label">Line Height:</label>
                         <input type="number" id="lineHeight" class="input input-sm"
@@ -170,10 +233,13 @@
                 </div>
             </section>
 
-            <!-- 6. Page Setup -->
+            <!-- ─────────────────────────
+                 SECTION 6: Page Setup
+                 ───────────────────────── -->
             <section class="card">
                 <h2 class="card-title">📐 Page Setup</h2>
                 <div class="option-rows">
+                    <!-- Column count -->
                     <div class="option-row">
                         <label for="columns" class="option-label">Columns:</label>
                         <select id="columns" class="input input-sm">
@@ -182,6 +248,8 @@
                             <option value="3">3 Columns</option>
                         </select>
                     </div>
+
+                    <!-- Paper size -->
                     <div class="option-row">
                         <label for="paperSize" class="option-label">Paper:</label>
                         <select id="paperSize" class="input input-sm">
@@ -192,6 +260,8 @@
                             <option value="legal">Legal</option>
                         </select>
                     </div>
+
+                    <!-- Orientation -->
                     <div class="option-row">
                         <label class="option-label">Orientation:</label>
                         <div class="radio-group">
@@ -207,6 +277,7 @@
                     </div>
                 </div>
 
+                <!-- Margins sub-section -->
                 <h3 class="card-subtitle">Margins (cm)</h3>
                 <div class="margin-grid">
                     <div class="margin-item">
@@ -232,16 +303,20 @@
                 </div>
             </section>
 
-            <!-- 7. Export Options & Actions -->
+            <!-- ─────────────────────────
+                 SECTION 7: Export
+                 ───────────────────────── -->
             <section class="card">
                 <h2 class="card-title">📄 Export</h2>
                 <div class="option-rows">
+                    <!-- Custom filename -->
                     <div class="option-row">
                         <label for="pdfFilename" class="option-label">Filename:</label>
                         <input type="text" id="pdfFilename" class="input input-sm"
                                value="code-output" placeholder="filename (no extension)">
                     </div>
-                    <!-- RESTORED: PDF compression level control -->
+
+                    <!-- Compression level -->
                     <div class="option-row">
                         <label for="compression" class="option-label">Compression:</label>
                         <select id="compression" class="input input-sm">
@@ -252,11 +327,15 @@
                         </select>
                     </div>
                 </div>
+
+                <!-- Compression level description hint -->
                 <div class="compression-hint">
                     <p class="hint" id="compressionHint">
                         📦 Medium — balanced file size and quality
                     </p>
                 </div>
+
+                <!-- Export action buttons -->
                 <div class="export-actions">
                     <button id="exportBtn" class="btn btn-primary btn-block btn-lg">
                         📥 Export as PDF
@@ -268,7 +347,8 @@
                         📋 Copy Text to Clipboard
                     </button>
                 </div>
-                <!-- RESTORED: estimated size indicator -->
+
+                <!-- Export statistics (shown after export) -->
                 <div id="exportStats" class="export-stats" style="display:none;">
                     <span id="lastExportInfo" class="hint"></span>
                 </div>
@@ -276,7 +356,9 @@
 
         </aside>
 
-        <!-- RIGHT PANEL — editor -->
+        <!-- ========================
+             RIGHT PANEL — Editor
+             ======================== -->
         <section class="panel panel-right">
             <div class="card editor-card">
                 <div class="card-header">
@@ -295,12 +377,13 @@
                 ></textarea>
             </div>
         </section>
+
     </main>
 
-    <!-- Toast notification container -->
+    <!-- Toast notification container (fixed positioned) -->
     <div id="notifications" class="notifications"></div>
 
-    <!-- Application entry-point -->
+    <!-- Application entry-point (ES module) -->
     <script type="module" src="main.js"></script>
 </body>
 </html>

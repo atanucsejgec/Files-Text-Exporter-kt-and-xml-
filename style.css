@@ -1,5 +1,5 @@
 /* ==========================================================
-   CUSTOM PROPERTIES — light / dark theming
+   CUSTOM PROPERTIES — Light Theme (default)
    ========================================================== */
 :root {
     --bg-primary: #f0f2f5;
@@ -32,6 +32,9 @@
     --font-mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Courier New', monospace;
 }
 
+/* ==========================================================
+   CUSTOM PROPERTIES — Dark Theme
+   ========================================================== */
 [data-theme="dark"] {
     --bg-primary: #0f172a;
     --bg-secondary: #1e293b;
@@ -54,11 +57,15 @@
 }
 
 /* ==========================================================
-   RESET & BASE
+   RESET & BASE STYLES
    ========================================================== */
 *,
 *::before,
-*::after { box-sizing: border-box; margin: 0; padding: 0; }
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
 body {
     font-family: var(--font-sans);
@@ -70,7 +77,7 @@ body {
 }
 
 /* ==========================================================
-   HEADER
+   SITE HEADER
    ========================================================== */
 .header {
     background: var(--bg-secondary);
@@ -101,12 +108,18 @@ body {
     user-select: none;
 }
 
-.logo-icon { font-size: 1.5rem; }
+.logo-icon {
+    font-size: 1.5rem;
+}
 
-.header-actions { display: flex; align-items: center; gap: .5rem; }
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
 
 /* ==========================================================
-   MAIN TWO-COLUMN LAYOUT
+   MAIN TWO-COLUMN GRID
    ========================================================== */
 .main-content {
     max-width: 1540px;
@@ -118,8 +131,15 @@ body {
     min-height: calc(100vh - 57px);
 }
 
+/* Left panel — scrollable when content overflows */
+.panel-left {
+    max-height: calc(100vh - 57px - 3rem);
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
 /* ==========================================================
-   CARDS
+   CARD COMPONENT
    ========================================================== */
 .card {
     background: var(--bg-secondary);
@@ -130,7 +150,10 @@ body {
     transition: background var(--transition), border-color var(--transition);
 }
 
-.panel-left .card + .card { margin-top: 1rem; }
+/* Stack cards in left panel with spacing */
+.panel-left .card + .card {
+    margin-top: 1rem;
+}
 
 .card-header {
     display: flex;
@@ -146,7 +169,10 @@ body {
     margin-bottom: .75rem;
 }
 
-.card-header .card-title { margin-bottom: 0; }
+/* When card-title is inside card-header, remove bottom margin */
+.card-header .card-title {
+    margin-bottom: 0;
+}
 
 .card-subtitle {
     font-size: .82rem;
@@ -162,6 +188,8 @@ body {
 
 /* ==========================================================
    DROP ZONE
+   Fixed: no pointer-events:none on content wrapper.
+   Uses dragCounter in JS for proper child-element handling.
    ========================================================== */
 .drop-zone {
     border: 2px dashed var(--border);
@@ -169,37 +197,83 @@ body {
     padding: 2rem 1rem;
     text-align: center;
     cursor: pointer;
-    transition: all var(--transition);
+    transition: border-color var(--transition),
+                background var(--transition),
+                transform var(--transition),
+                box-shadow var(--transition);
     background: var(--bg-tertiary);
+    position: relative;
 }
 
-.drop-zone:hover,
-.drop-zone--active {
+.drop-zone:hover {
     border-color: var(--accent);
     background: var(--accent-light);
-    transform: scale(1.01);
 }
 
-.drop-zone-content {
+/* Active state shown during drag-over */
+.drop-zone--active {
+    border-color: var(--accent) !important;
+    background: var(--accent-light) !important;
+    transform: scale(1.02);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, .15);
+    animation: dropPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes dropPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, .12);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(99, 102, 241, .22);
+    }
+}
+
+/* Inner content wrapper — NO pointer-events:none */
+.drop-zone-inner {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: .5rem;
-    pointer-events: none;
 }
 
-.drop-zone-content .btn-file { pointer-events: auto; }
+/* Decorative elements: block pointer events so they don't
+   interfere with drag detection, but keep btn-file clickable */
+.drop-icon {
+    font-size: 2.5rem;
+    opacity: .7;
+    pointer-events: none;
+    user-select: none;
+}
 
-.drop-icon { font-size: 2.5rem; opacity: .7; }
-
-.drop-zone-content p {
+.drop-text {
     color: var(--text-secondary);
     font-size: .9rem;
+    pointer-events: none;
+    user-select: none;
+}
+
+.drop-hint {
+    color: var(--text-muted);
+    font-size: .68rem;
+    line-height: 1.5;
+    max-width: 300px;
+    word-break: break-word;
+    pointer-events: none;
+    user-select: none;
 }
 
 .drop-divider {
     color: var(--text-muted);
     font-size: .8rem;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Browse button must remain clickable */
+.btn-file {
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
 }
 
 /* ==========================================================
@@ -207,7 +281,7 @@ body {
    ========================================================== */
 .file-list {
     list-style: none;
-    max-height: 180px;
+    max-height: 200px;
     overflow-y: auto;
     margin-bottom: 1rem;
 }
@@ -216,18 +290,26 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: .45rem .65rem;
+    padding: .5rem .7rem;
     border-radius: var(--radius-sm);
     transition: background var(--transition);
     animation: fadeSlideIn .25s ease;
 }
 
 @keyframes fadeSlideIn {
-    from { opacity: 0; transform: translateY(-6px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.file-item:hover { background: var(--bg-tertiary); }
+.file-item:hover {
+    background: var(--bg-tertiary);
+}
 
 .file-info {
     display: flex;
@@ -237,9 +319,12 @@ body {
     min-width: 0;
 }
 
-.file-icon  { flex-shrink: 0; }
+.file-icon {
+    flex-shrink: 0;
+    font-size: 1rem;
+}
 
-.file-name  {
+.file-name {
     font-size: .82rem;
     font-weight: 500;
     white-space: nowrap;
@@ -250,11 +335,12 @@ body {
 .file-badge {
     font-size: .62rem;
     font-weight: 700;
-    padding: .1rem .4rem;
+    padding: .12rem .42rem;
     border-radius: var(--radius-xs);
     background: var(--accent-light);
     color: var(--accent);
     flex-shrink: 0;
+    text-transform: uppercase;
 }
 
 .file-size {
@@ -269,7 +355,9 @@ body {
     transition: opacity var(--transition);
 }
 
-.file-item:hover .file-remove { opacity: 1; }
+.file-item:hover .file-remove {
+    opacity: 1;
+}
 
 /* ==========================================================
    BUTTONS
@@ -293,37 +381,91 @@ body {
     user-select: none;
 }
 
-.btn:hover                { background: var(--bg-tertiary); border-color: var(--text-muted); }
-.btn:active               { transform: scale(.97); }
-.btn:disabled             { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.btn:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--text-muted);
+}
 
-.btn-primary              { background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn-primary:hover        { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn:active {
+    transform: scale(.97);
+}
 
-.btn-secondary            { background: var(--bg-tertiary); border-color: var(--border); }
+.btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
 
-.btn-warning              { background: var(--warning); color: #1a1a2e; border-color: var(--warning); }
-.btn-warning:hover        { filter: brightness(1.08); }
+/* Primary variant — accent colour */
+.btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
 
-.btn-danger               { color: var(--error); border-color: transparent; background: transparent; }
-.btn-danger:hover         { background: var(--error-bg); }
+.btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
 
-.btn-block                { width: 100%; }
-.btn-sm                   { padding: .25rem .5rem; font-size: .75rem; }
-.btn-lg                   { padding: .65rem 1.25rem; font-size: .95rem; }
+/* Secondary variant — subtle */
+.btn-secondary {
+    background: var(--bg-tertiary);
+    border-color: var(--border);
+}
 
+/* Warning variant — yellow */
+.btn-warning {
+    background: var(--warning);
+    color: #1a1a2e;
+    border-color: var(--warning);
+}
+
+.btn-warning:hover {
+    filter: brightness(1.08);
+}
+
+/* Danger variant — red text, transparent bg */
+.btn-danger {
+    color: var(--error);
+    border-color: transparent;
+    background: transparent;
+}
+
+.btn-danger:hover {
+    background: var(--error-bg);
+}
+
+/* Size modifiers */
+.btn-block {
+    width: 100%;
+}
+
+.btn-sm {
+    padding: .25rem .5rem;
+    font-size: .75rem;
+}
+
+.btn-lg {
+    padding: .65rem 1.25rem;
+    font-size: .95rem;
+}
+
+/* Icon-only button (theme toggle etc.) */
 .btn-icon {
     padding: .4rem .6rem;
     font-size: 1.1rem;
     border: none;
     background: transparent;
 }
-.btn-icon:hover           { background: var(--bg-tertiary); border-radius: var(--radius-sm); }
 
-.btn-file                 { cursor: pointer; }
+.btn-icon:hover {
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-sm);
+}
 
 /* ==========================================================
-   INPUTS
+   FORM INPUTS
    ========================================================== */
 .input {
     width: 100%;
@@ -343,11 +485,16 @@ body {
     box-shadow: 0 0 0 3px rgba(99, 102, 241, .15);
 }
 
-.input-sm { padding: .35rem .55rem; font-size: .8rem; }
+.input-sm {
+    padding: .35rem .55rem;
+    font-size: .8rem;
+}
 
-select.input { cursor: pointer; }
+select.input {
+    cursor: pointer;
+}
 
-/* Color input special styling */
+/* Colour picker input */
 .input-color {
     width: 48px;
     height: 32px;
@@ -359,10 +506,12 @@ select.input { cursor: pointer; }
     transition: border-color var(--transition);
 }
 
-.input-color:hover { border-color: var(--accent); }
+.input-color:hover {
+    border-color: var(--accent);
+}
 
 /* ==========================================================
-   OPTION ROWS — label + control laid out on one line
+   OPTION ROWS — label + control on one line
    ========================================================== */
 .option-rows {
     display: flex;
@@ -382,7 +531,7 @@ select.input { cursor: pointer; }
     font-weight: 500;
     color: var(--text-secondary);
     white-space: nowrap;
-    min-width: 100px;
+    min-width: 105px;
 }
 
 .option-row .input-sm,
@@ -390,7 +539,7 @@ select.input { cursor: pointer; }
     max-width: 180px;
 }
 
-/* Checkbox custom */
+/* Checkbox styling */
 .checkbox-label {
     display: flex;
     align-items: center;
@@ -408,7 +557,7 @@ select.input { cursor: pointer; }
     cursor: pointer;
 }
 
-/* Radio group */
+/* Radio button group */
 .radio-group {
     display: flex;
     gap: 1rem;
@@ -450,10 +599,12 @@ select.input { cursor: pointer; }
     font-size: .78rem;
     font-weight: 600;
     color: var(--text-secondary);
-    min-width: 30px;
+    min-width: 32px;
 }
 
-.margin-item .input-sm { max-width: 75px; }
+.margin-item .input-sm {
+    max-width: 80px;
+}
 
 /* ==========================================================
    FILTER CONTROLS
@@ -464,10 +615,18 @@ select.input { cursor: pointer; }
     gap: .65rem;
 }
 
-.filter-buttons { display: flex; gap: .5rem; }
-.filter-buttons .btn { flex: 1; }
+.filter-buttons {
+    display: flex;
+    gap: .5rem;
+}
 
-.keywords-section { margin-top: .65rem; }
+.filter-buttons .btn {
+    flex: 1;
+}
+
+.keywords-section {
+    margin-top: .65rem;
+}
 
 .hint {
     font-size: .7rem;
@@ -475,12 +634,16 @@ select.input { cursor: pointer; }
     margin-bottom: .4rem;
 }
 
-.keyword-tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+.keyword-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
 
 .keyword-tag {
     display: inline-flex;
     align-items: center;
-    padding: .18rem .5rem;
+    padding: .2rem .55rem;
     background: var(--accent-light);
     color: var(--accent);
     border-radius: var(--radius-xs);
@@ -501,8 +664,14 @@ select.input { cursor: pointer; }
    COMPRESSION HINT & EXPORT STATS
    ========================================================== */
 .compression-hint {
-    margin-top: .35rem;
-    margin-bottom: .5rem;
+    margin-top: .4rem;
+    margin-bottom: .6rem;
+}
+
+.export-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
 }
 
 .export-stats {
@@ -513,16 +682,7 @@ select.input { cursor: pointer; }
 }
 
 /* ==========================================================
-   EXPORT ACTIONS
-   ========================================================== */
-.export-actions {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-}
-
-/* ==========================================================
-   EDITOR
+   EDITOR AREA
    ========================================================== */
 .editor-card {
     display: flex;
@@ -532,7 +692,11 @@ select.input { cursor: pointer; }
     top: calc(57px + 1.5rem);
 }
 
-.editor-badges { display: flex; gap: .5rem; flex-wrap: wrap; }
+.editor-badges {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
 
 .editor {
     flex: 1;
@@ -546,7 +710,9 @@ select.input { cursor: pointer; }
     font-size: .85rem;
     line-height: 1.65;
     resize: none;
-    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    transition: border-color var(--transition),
+                box-shadow var(--transition),
+                background var(--transition);
     min-height: 400px;
 }
 
@@ -557,12 +723,12 @@ select.input { cursor: pointer; }
 }
 
 /* ==========================================================
-   BADGE
+   BADGE COMPONENT
    ========================================================== */
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: .18rem .55rem;
+    padding: .2rem .6rem;
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -589,7 +755,7 @@ select.input { cursor: pointer; }
     display: flex;
     align-items: center;
     gap: .6rem;
-    padding: .7rem 1rem;
+    padding: .75rem 1rem;
     border-radius: var(--radius-sm);
     background: var(--bg-secondary);
     border: 1px solid var(--border);
@@ -600,15 +766,35 @@ select.input { cursor: pointer; }
     transition: all .35s cubic-bezier(.16, 1, .3, 1);
 }
 
-.notification-show  { transform: translateX(0); opacity: 1; }
-.notification-hide  { transform: translateX(120%); opacity: 0; }
+.notification-show {
+    transform: translateX(0);
+    opacity: 1;
+}
 
-.notification-success { border-left: 4px solid var(--success); }
-.notification-error   { border-left: 4px solid var(--error); }
-.notification-warning { border-left: 4px solid var(--warning); }
-.notification-info    { border-left: 4px solid var(--info); }
+.notification-hide {
+    transform: translateX(120%);
+    opacity: 0;
+}
 
-.notification-message { flex: 1; }
+.notification-success {
+    border-left: 4px solid var(--success);
+}
+
+.notification-error {
+    border-left: 4px solid var(--error);
+}
+
+.notification-warning {
+    border-left: 4px solid var(--warning);
+}
+
+.notification-info {
+    border-left: 4px solid var(--info);
+}
+
+.notification-message {
+    flex: 1;
+}
 
 .notification-close {
     background: none;
@@ -619,25 +805,34 @@ select.input { cursor: pointer; }
     padding: .2rem;
     line-height: 1;
 }
-.notification-close:hover { color: var(--text-primary); }
 
-/* ==========================================================
-   SCROLLBAR
-   ========================================================== */
-::-webkit-scrollbar       { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
-
-/* Panel left scrollable */
-.panel-left {
-    max-height: calc(100vh - 57px - 3rem);
-    overflow-y: auto;
-    padding-right: 4px;
+.notification-close:hover {
+    color: var(--text-primary);
 }
 
 /* ==========================================================
-   RESPONSIVE
+   CUSTOM SCROLLBAR
+   ========================================================== */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--text-muted);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-secondary);
+}
+
+/* ==========================================================
+   RESPONSIVE — Tablet
    ========================================================== */
 @media (max-width: 1024px) {
     .main-content {
@@ -655,15 +850,27 @@ select.input { cursor: pointer; }
         position: static;
     }
 
-    .editor { min-height: 320px; }
+    .editor {
+        min-height: 320px;
+    }
 
-    .notifications { max-width: 92vw; right: 4vw; }
+    .notifications {
+        max-width: 92vw;
+        right: 4vw;
+    }
 }
 
+/* ==========================================================
+   RESPONSIVE — Mobile
+   ========================================================== */
 @media (max-width: 480px) {
-    .header-content { padding: .6rem 1rem; }
+    .header-content {
+        padding: .6rem 1rem;
+    }
 
-    .logo { font-size: 1.05rem; }
+    .logo {
+        font-size: 1.05rem;
+    }
 
     .option-row {
         flex-direction: column;
@@ -672,11 +879,24 @@ select.input { cursor: pointer; }
     }
 
     .option-row .input-sm,
-    .option-row select.input { max-width: 100%; }
+    .option-row select.input {
+        max-width: 100%;
+    }
 
-    .margin-grid { grid-template-columns: 1fr; }
+    .margin-grid {
+        grid-template-columns: 1fr;
+    }
 
-    .radio-group { flex-direction: column; gap: .4rem; }
+    .radio-group {
+        flex-direction: column;
+        gap: .4rem;
+    }
 
-    .editor-badges { gap: .3rem; }
+    .editor-badges {
+        gap: .3rem;
+    }
+
+    .drop-hint {
+        max-width: 100%;
+    }
 }

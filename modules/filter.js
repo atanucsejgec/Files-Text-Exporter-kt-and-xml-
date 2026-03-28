@@ -3,21 +3,32 @@
  *
  * Implements the "Smart Line Removal" feature.
  *
- *  • Accepts one or more comma-separated keywords.
- *  • Removes every line containing ANY of the keywords (case-insensitive).
- *  • Keeps an undo stack so the user can revert the last N operations.
+ * Features:
+ *  • Accepts one or more comma-separated keywords
+ *  • Removes every line containing ANY of the keywords
+ *  • Case-insensitive matching
+ *  • Undo stack (up to 30 levels) to revert removals
+ *  • Visual keyword tags that can be dismissed
+ *  • Enter key triggers filter (no need to click button)
  */
 
 import { showNotification } from '../utils/helpers.js';
 
-/* Undo history stack */
-const history     = [];
+/** Undo history — stores snapshots of editor content before each filter */
+const history = [];
+
+/** Maximum undo levels to prevent unbounded memory growth */
 const MAX_HISTORY = 30;
 
 /**
  * Initialise the filter controls.
  *
- * @param {Object} cfg – element IDs + editor API
+ * @param {Object} cfg
+ *   cfg.inputId             – keyword input field id
+ *   cfg.filterBtnId         – "Remove Lines" button id
+ *   cfg.undoBtnId           – "Undo" button id
+ *   cfg.keywordsContainerId – container for keyword tags
+ *   cfg.editor              – editor API object
  */
 export function initFilter(cfg) {
     const input     = document.getElementById(cfg.inputId);
@@ -26,14 +37,19 @@ export function initFilter(cfg) {
     const tagsBox   = document.getElementById(cfg.keywordsContainerId);
     const editor    = cfg.editor;
 
-    /** Run the keyword filter */
+    /**
+     * Apply the keyword filter to the editor content.
+     * Called when user clicks the button or presses Enter.
+     */
     const applyFilter = () => {
+        // Get and validate keywords
         const raw = input.value.trim();
         if (!raw) {
             showNotification('Enter at least one keyword.', 'warning');
             return;
         }
 
+        // Split on commas, trim each, remove empties
         const keywords = raw
             .split(',')
             .map(k => k.trim())
@@ -44,18 +60,21 @@ export function initFilter(cfg) {
             return;
         }
 
+        // Check editor has content
         const content = editor.getContent();
         if (!content) {
             showNotification('The editor is empty — nothing to filter.', 'warning');
             return;
         }
 
-        /* Save current state for undo */
+        // Save current content for undo
         pushHistory(content);
 
+        // Remove matching lines
         const result = removeLines(content, keywords);
         editor.setContent(result.text);
 
+        // Update UI
         undoBtn.disabled = false;
         input.value      = '';
         addKeywordTags(tagsBox, keywords);
@@ -66,14 +85,19 @@ export function initFilter(cfg) {
         );
     };
 
+    // Button click triggers filter
     filterBtn.addEventListener('click', applyFilter);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') applyFilter(); });
 
-    /* Undo last filter */
+    // Enter key also triggers filter
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyFilter();
+    });
+
+    // Undo button restores previous content
     undoBtn.addEventListener('click', () => {
-        const prev = popHistory();
-        if (prev !== null) {
-            editor.setContent(prev);
+        const previous = popHistory();
+        if (previous !== null) {
+            editor.setContent(previous);
             undoBtn.disabled = history.length === 0;
             showNotification('Last filter undone.', 'info');
         } else {
@@ -82,15 +106,16 @@ export function initFilter(cfg) {
     });
 }
 
-/* ==============================================================
+/* ================================================================
    INTERNAL HELPERS
-   ============================================================== */
+   ================================================================ */
 
 /**
- * Remove every line that contains any keyword (case-insensitive).
+ * Remove every line that contains any of the keywords.
+ * Matching is case-insensitive.
  *
- * @param {string}   text
- * @param {string[]} keywords
+ * @param {string}   text     – full editor text
+ * @param {string[]} keywords – keywords to match
  * @returns {{ text: string, removed: number }}
  */
 function removeLines(text, keywords) {
@@ -98,34 +123,64 @@ function removeLines(text, keywords) {
     let removed = 0;
 
     const kept = lines.filter(line => {
-        const lower = line.toLowerCase();
-        const hit   = keywords.some(kw => lower.includes(kw.toLowerCase()));
-        if (hit) removed++;
-        return !hit;
+        const lowerLine = line.toLowerCase();
+        const hasMatch  = keywords.some(kw =>
+            lowerLine.includes(kw.toLowerCase())
+        );
+
+        if (hasMatch) {
+            removed++;
+            return false; // remove this line
+        }
+        return true; // keep this line
     });
 
-    return { text: kept.join('\n'), removed };
+    return {
+        text:    kept.join('\n'),
+        removed: removed
+    };
 }
 
+/**
+ * Push a snapshot onto the undo stack.
+ * Evicts the oldest entry if the stack exceeds MAX_HISTORY.
+ *
+ * @param {string} snapshot – editor content to save
+ */
 function pushHistory(snapshot) {
     history.push(snapshot);
-    if (history.length > MAX_HISTORY) history.shift();
+    if (history.length > MAX_HISTORY) {
+        history.shift(); // remove oldest
+    }
 }
 
+/**
+ * Pop the most recent snapshot from the undo stack.
+ *
+ * @returns {string|null} The snapshot, or null if stack is empty
+ */
 function popHistory() {
     return history.length > 0 ? history.pop() : null;
 }
 
 /**
- * Render clickable keyword tags. Clicking removes the tag.
+ * Render clickable keyword tags in the UI.
+ * Each tag shows the keyword text and can be dismissed by clicking.
+ *
+ * @param {HTMLElement} container – tag container element
+ * @param {string[]}   keywords  – keywords to render
  */
 function addKeywordTags(container, keywords) {
     keywords.forEach(kw => {
-        const tag       = document.createElement('span');
+        const tag = document.createElement('span');
         tag.className   = 'keyword-tag';
         tag.textContent = kw;
-        tag.title       = 'Click to dismiss tag';
-        tag.addEventListener('click', () => tag.remove());
+        tag.title       = 'Click to dismiss this tag';
+
+        tag.addEventListener('click', () => {
+            tag.remove();
+        });
+
         container.appendChild(tag);
     });
 }
